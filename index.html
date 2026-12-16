@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="선택 아케인·어센틱심볼 교환권을 만렙까지 남은 수량에 맞춰 균등하게 분배하세요.">
+  <meta name="referrer" content="no-referrer">
+  <title>메이플 심볼 분배 계산기</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #11111b;
+      --surface: #1b1a29;
+      --inset: #151420;
+      --border: #333146;
+      --text: #f5f1fa;
+      --muted: #b5adca;
+      --accent: #c7adff;
+      --accent-bg: #302644;
+      --warm: #ffd3a6;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--text); background: var(--background); line-height: 1.55; }
+    main, footer { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    h1, h2, p { margin: 0; }
+    h2 { font-size: 1.16rem; letter-spacing: -.035em; }
+    a { color: inherit; }
+    input, button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; }
+    button, summary { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .6; }
+    .hero {
+      display: grid; align-items: center; position: relative; isolation: isolate; overflow: hidden;
+      min-height: 220px; margin: 36px 0 22px; padding: 35px 40px;
+      border: 1px solid #4a3c62; border-radius: 24px;
+      background: radial-gradient(ellipse at 82% 35%, #4e3267, transparent 45%), linear-gradient(112deg, #211a33, #28203b 65%, #201830);
+    }
+    h1 { position: relative; font-size: clamp(1.9rem, 5vw, 3.25rem); letter-spacing: -.075em; line-height: 1.22; }
+    .hero p { position: relative; color: #dad0e9; margin-top: 12px; font-size: .98rem; }
+    .hero-art { position: absolute; z-index: -1; inset: 0 6% 0 auto; width: 34%; min-width: 220px; pointer-events: none; }
+    .orbit { position: absolute; left: 53%; top: 50%; width: 210px; height: 124px; border: 1px solid #c394ff56; border-radius: 50%; transform: translate(-50%, -50%) rotate(-29deg); }
+    .orbit.alt { width: 237px; height: 149px; transform: translate(-50%, -50%) rotate(23deg); opacity: .52; }
+    .crystal {
+      position: absolute; top: 50%; left: 53%; width: 85px; height: 85px; transform: translate(-50%, -50%) rotate(45deg);
+      border: 1px solid #f1d6ff; border-radius: 20%; background: conic-gradient(from 0deg, #b386f9, #6e4cb8, #d09bfb, #f5dcfe, #b386f9);
+      box-shadow: inset 0 0 0 11px #dab0ff58, 0 0 48px #c88aff80;
+    }
+    .crystal::after { content: ''; position: absolute; inset: 20%; border: 1px solid #f9dcff; border-radius: 18%; background: #f0c2ff45; }
+    .spark { position: absolute; color: #ffdfbf; line-height: 1; }
+    .spark.one { top: 28%; left: 16%; font-size: 18px; }
+    .spark.two { top: 65%; left: 86%; font-size: 24px; }
+    .spark.three { top: 15%; left: 76%; font-size: 13px; }
+    .workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .sidebar { display: grid; gap: 14px; }
+    .panel { border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+    .sidebar .panel { padding: 19px; }
+    .field-label { display: block; color: var(--muted); font-size: .83rem; margin: 14px 0 5px; }
+    .field { min-width: 0; width: 100%; color: var(--text); background: var(--inset); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; }
+    .field::placeholder { color: #9188a5; }
+    .amount { position: relative; }
+    .amount .field { padding-right: 46px; }
+    .unit { position: absolute; right: 13px; top: 50%; translate: 0 -50%; color: var(--muted); font-size: .8rem; pointer-events: none; }
+    .hint { color: var(--muted); font-size: .79rem; margin-top: 10px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
+    .button { padding: 8px 10px; color: var(--text); background: var(--inset); border: 1px solid var(--border); border-radius: 8px; font-size: .81rem; font-weight: 700; }
+    .button:hover { border-color: var(--accent); }
+    .button[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); border-color: #8167ac; }
+    .primary { color: #231639; background: var(--accent); border-color: var(--accent); }
+    .lookup { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .lookup summary { color: var(--accent); font-size: .84rem; }
+    .lookup button { margin-top: 12px; width: 100%; }
+    .key-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; margin: 14px 0 5px; }
+    .key-label-row .field-label { margin: 0; }
+    .key-issue-link { padding: 4px 8px; color: var(--accent); text-decoration: none; }
+    .message { margin-top: 10px; font-size: .82rem; color: var(--warm); overflow-wrap: anywhere; }
+    .result { padding: 22px; }
+    .result-header { display: flex; justify-content: space-between; align-items: center; gap: 9px 15px; flex-wrap: wrap; }
+    .source { color: var(--warm); background: #3a2b2f; padding: 3px 9px; border-radius: 6px; font-size: .75rem; overflow-wrap: anywhere; }
+    .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--inset); border: 1px solid var(--border); border-radius: 11px; margin-top: 14px; }
+    .group { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); padding: 7px; font-size: .84rem; font-weight: 700; }
+    .group:hover { color: var(--text); }
+    .group[aria-pressed="true"] { background: var(--accent-bg); border-color: #594778; color: var(--accent); }
+    .result[data-kind="authentic"] { --accent: #ffd3a6; --accent-bg: #3d2c32; }
+    .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 13px; }
+    .total { min-width: 0; padding: 9px 11px; background: var(--inset); border: 1px solid var(--border); border-radius: 9px; }
+    .total span { display: block; color: var(--muted); font-size: .75rem; }
+    .total strong { font-size: clamp(.92rem, 2.1vw, 1.24rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .total:first-child strong, .recommendation { color: var(--accent); }
+    .reading { color: var(--muted); font-size: .76rem; margin: 0 0 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; font-size: .83rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 5px; border-bottom: 1px solid var(--border); }
+    thead th { color: var(--muted); font-weight: 600; white-space: nowrap; font-size: .75rem; }
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+    .region { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .region input { margin: 0; width: 16px; height: 16px; flex: 0 0 auto; accent-color: var(--accent); }
+    .region small { display: block; color: var(--muted); font-size: .7rem; font-weight: 400; }
+    .cell-input { width: 65px; max-width: 100%; padding: 4px 5px; text-align: right; }
+    .cell-input.growth { width: 82px; }
+    .bulk-controls td { background: var(--inset); }
+    .bulk-controls .region, .bulk-controls .button { white-space: nowrap; }
+    .bulk-controls .button { padding: 4px 8px; }
+    .bulk-action { text-align: left; }
+    .bulk-status { margin: 8px 0; color: var(--accent); font-size: .82rem; }
+    .bulk-status[data-error] { color: #ffadb7; }
+    input[aria-invalid="true"] { border-color: #ff919b; }
+    input:disabled { opacity: .5; }
+    .empty { color: var(--muted); text-align: center; padding: 26px 10px; }
+    .calculation-error { color: #ffadb7; font-size: .82rem; margin: 8px 0; }
+    footer { color: var(--muted); padding-block: 20px 26px; font-size: .75rem; }
+    @media (max-width: 740px) {
+      main, footer { width: calc(100% - 28px); }
+      .hero { margin-top: 14px; min-height: 166px; padding: 23px; }
+      .hero-art { right: -15%; opacity: .32; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { grid-template-columns: 1fr 1fr; }
+      .result { padding: 14px; }
+    }
+    @media (max-width: 490px) {
+      .sidebar { grid-template-columns: 1fr; }
+      .total { padding-inline: 7px; }
+      table[data-mode="manual"] { min-width: 325px; }
+      .region { gap: 5px; }
+      .cell-input { width: 45px; }
+      .cell-input.growth { width: 54px; }
+      th, td { padding-inline: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div class="hero-art" aria-hidden="true"><i class="orbit"></i><i class="orbit alt"></i><i class="crystal"></i><span class="spark one">✦</span><span class="spark two">✦</span><span class="spark three">✧</span></div>
+      <div>
+        <h1>메이플 심볼 분배 계산기</h1>
+        <p>만렙까지 가장 많이 남은 지역부터 교환권을 배분해요.</p>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <section class="panel" aria-labelledby="symbol-settings">
+          <h2 id="symbol-settings">심볼 정보</h2>
+          <div class="actions">
+            <button class="button" id="example-button" type="button" aria-pressed="true">예시 보기</button>
+            <button class="button" id="manual-button" type="button" aria-pressed="false">직접 입력</button>
+          </div>
+          <p class="hint">게임에서 교환 가능한 지역을 체크하고 심볼 정보를 입력하세요.</p>
+          <details class="lookup" id="local-lookup" hidden>
+            <summary>닉네임으로 자동 조회</summary>
+            <form id="lookup-form" autocomplete="off">
+              <label class="field-label" for="nickname">캐릭터 닉네임</label>
+              <input class="field" id="nickname" maxlength="24" placeholder="닉네임 입력" required>
+              <div class="key-label-row">
+                <label class="field-label" for="personal-key">본인 넥슨 API 키</label>
+                <a class="button key-issue-link" href="https://openapi.nexon.com/ko/my-application/create-app/" target="_blank" rel="noopener noreferrer">API 키 발급 ↗</a>
+              </div>
+              <input class="field" id="personal-key" type="password" autocomplete="off" spellcheck="false" required>
+              <p class="hint">키는 넥슨 API에만 전송하며 브라우저에 저장하지 않아요.</p>
+              <button class="button primary" id="lookup-button" type="submit">심볼 불러오기</button>
+              <p class="message" id="lookup-message" role="status" hidden></p>
+            </form>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="voucher-settings">
+          <h2 id="voucher-settings">보유 교환권</h2>
+          <label class="field-label" for="arcane-count">선택 아케인심볼 교환권</label>
+          <div class="amount"><input class="field" id="arcane-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
+          <label class="field-label" for="authentic-count">선택 어센틱심볼 교환권</label>
+          <div class="amount"><input class="field" id="authentic-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
+        </section>
+      </aside>
+      <section class="panel result" id="result" data-kind="arcane" aria-labelledby="result-title">
+        <div class="result-header"><h2 id="result-title">지역별 추천 배분</h2><span class="source" id="source">예시 캐릭터</span></div>
+        <div class="groups" role="group" aria-label="심볼 종류">
+          <button class="group" type="button" data-kind="arcane" aria-pressed="true">아케인심볼</button>
+          <button class="group" type="button" data-kind="authentic" aria-pressed="false">어센틱심볼</button>
+        </div>
+        <div class="totals" aria-live="polite" aria-atomic="true">
+          <div class="total"><span>배분한 교환권</span><strong id="used">0개</strong></div>
+          <div class="total"><span>남은 교환권</span><strong id="unused">0개</strong></div>
+          <div class="total"><span>배분 후 만렙까지</span><strong id="outstanding">0개</strong></div>
+        </div>
+        <p class="reading" id="region-hint"></p>
+        <p class="calculation-error" id="calculation-error" role="status" hidden></p>
+        <p class="bulk-status" id="bulk-status" role="status" hidden></p>
+        <div class="table-wrap">
+          <table id="results-table" aria-label="지역별 교환권 배분" aria-describedby="region-hint">
+            <thead>
+              <tr><th scope="col">지역</th><th scope="col">레벨</th><th scope="col">성장치</th><th scope="col">배분 전</th><th scope="col">추천</th><th scope="col">배분 후</th></tr>
+              <tr class="bulk-controls" id="bulk-controls" hidden>
+                <td><label class="region"><input id="check-all" type="checkbox">모두 체크</label></td>
+                <td><input class="field cell-input" id="bulk-level" type="number" inputmode="numeric" min="1" step="1" placeholder="일괄" aria-label="일괄 레벨"></td>
+                <td><input class="field cell-input growth" id="bulk-growth" type="number" inputmode="numeric" min="0" step="1" placeholder="일괄" aria-label="일괄 성장치"></td>
+                <td class="bulk-action" colspan="3"><button class="button" id="apply-bulk" type="button">일괄 적용</button></td>
+              </tr>
+            </thead>
+            <tbody id="region-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty" hidden>장착 중인 심볼이 없어요. 직접 입력으로 교환 가능한 지역을 추가할 수 있어요.</p>
+      </section>
+    </div>
+  </main>
+  <footer><a href="https://openapi.nexon.com/ko/game/maplestory/">Data based on NEXON Open API</a></footer>
+  <script>
+    'use strict';
+
+    const regions = {
+      arcane: ['소멸의 여로', '츄츄 아일랜드', '레헬른', '아르카나', '모라스', '에스페라'],
+      authentic: ['세르니움', '아르크스', '오디움', '도원경', '아르테리아', '카르시온', '탈라하트', '기어드락'],
+    };
+    const maxLevels = { arcane: 20, authentic: 11 };
+    const exampleCounts = { arcane: 60, authentic: 120 };
+    const numberFormat = new Intl.NumberFormat('ko-KR');
+    const byId = (id) => document.getElementById(id);
+    const countInputs = { arcane: byId('arcane-count'), authentic: byId('authentic-count') };
+    const groupButtons = document.querySelectorAll('.group');
+    const rows = byId('region-rows');
+    const checkAll = byId('check-all');
+    const bulkLevel = byId('bulk-level');
+    const bulkGrowth = byId('bulk-growth');
+    const manualRows = [];
+    const isLocalPage = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    const nexonApi = 'https://open.api.nexon.com/maplestory/v1';
+    let activeKind = 'arcane';
+    let dataMode = 'example';
+    let symbols;
+    let lookupRequest;
+
+    function growthToMax(kind, level) {
+      let remaining = 0;
+      for (let current = level; current < maxLevels[kind]; current += 1) {
+        remaining += kind === 'arcane' ? current ** 2 + 11 : 9 * current ** 2 + 20 * current;
+      }
+      return remaining;
+    }
+
+    function allocate(deficits, vouchers) {
+      const remaining = [...deficits];
+      const given = deficits.map(() => 0);
+      for (let left = Math.min(vouchers, deficits.reduce((sum, value) => sum + value, 0)); left > 0; left -= 1) {
+        const largest = remaining.indexOf(Math.max(...remaining));
+        remaining[largest] -= 1;
+        given[largest] += 1;
+      }
+      return given;
+    }
+
+    function isGrand(kind, region) {
+      return kind === 'authentic' && ['탈라하트', '기어드락'].includes(region);
+    }
+
+    function exampleSymbols() {
+      const example = {
+        arcane: [[19, 272], [19, 292], [19, 312], [20, 0], [20, 0], [20, 0]],
+        authentic: [[10, 960], [10, 980], [10, 1010], [11, 0], [11, 0], [11, 0], [10, 1000], [9, 400]],
+      };
+      return Object.fromEntries(Object.entries(example).map(([kind, entries]) => [kind,
+        entries.map(([level, growth], index) => {
+          const region = regions[kind][index];
+          return { region, level, growth, enabled: !isGrand(kind, region) };
+        }),
+      ]));
+    }
+
+    function manualSymbols(current) {
+      return Object.fromEntries(Object.entries(regions).map(([kind, list]) => [kind,
+        list.map((region) => {
+          const previous = current?.[kind].find((entry) => entry.region === region);
+          return previous ? { ...previous } : { region, level: 1, growth: 0, enabled: false };
+        }),
+      ]));
+    }
+
+    function parseEquipment(equipment) {
+      if (!Array.isArray(equipment?.symbol)) throw new Error('넥슨에서 장착 심볼 정보를 받지 못했어요.');
+      const result = { arcane: [], authentic: [] };
+      for (const item of equipment.symbol) {
+        const match = /^(아케인|어센틱|그랜드\s*어센틱)\s*심볼\s*[:：]\s*(.+)$/.exec(item?.symbol_name?.trim() ?? '');
+        if (!match) continue;
+        const kind = match[1] === '아케인' ? 'arcane' : 'authentic';
+        const region = match[2].trim().replace(/\s+/g, ' ');
+        if (!regions[kind].includes(region)) continue;
+        const level = item.symbol_level;
+        const growth = item.symbol_growth_count;
+        if (!Number.isInteger(level) || level < 1 || level > maxLevels[kind] || !Number.isInteger(growth) || growth < 0) {
+          throw new Error(`${region} 심볼의 레벨 또는 성장치를 읽을 수 없어요.`);
+        }
+        result[kind].push({ region, level, growth, enabled: !isGrand(kind, region) });
+      }
+      for (const kind of Object.keys(result)) {
+        result[kind].sort((a, b) => regions[kind].indexOf(a.region) - regions[kind].indexOf(b.region));
+      }
+      return result;
+    }
+
+    function setMode(mode, entries, sourceLabel) {
+      dataMode = mode;
+      symbols = entries;
+      for (const [kind, field] of Object.entries(countInputs)) {
+        if (mode === 'example') {
+          field.value = exampleCounts[kind];
+          field.dataset.example = '';
+        } else if ('example' in field.dataset) {
+          field.value = '';
+          delete field.dataset.example;
+        }
+      }
+      byId('source').textContent = sourceLabel;
+      for (const name of ['example', 'manual']) byId(`${name}-button`).setAttribute('aria-pressed', mode === name);
+      renderRows();
+    }
+
+    function cell(row, value = '') {
+      const element = row.insertCell();
+      element.textContent = value;
+      return element;
+    }
+
+    function numberField(label, value, min, max) {
+      const field = document.createElement('input');
+      field.type = 'number';
+      field.inputMode = 'numeric';
+      field.className = 'field cell-input';
+      field.setAttribute('aria-label', label);
+      field.min = min;
+      field.max = max;
+      field.step = '1';
+      field.value = value;
+      return field;
+    }
+
+    function readField(field) {
+      if (field.validity.badInput || field.value === '') return null;
+      const value = Number(field.value);
+      return field.validity.valid && Number.isSafeInteger(value) ? value : null;
+    }
+
+    function showBulkStatus(message = '', isError = false) {
+      const status = byId('bulk-status');
+      status.textContent = message;
+      status.hidden = !message;
+      status.toggleAttribute('data-error', isError);
+    }
+
+    function applyBulk() {
+      const selected = manualRows.filter(({ entry }) => entry.enabled);
+      if (!selected.length) {
+        showBulkStatus('일괄 적용할 지역을 체크하세요.', true);
+        return;
+      }
+
+      const hasLevel = bulkLevel.value !== '' || bulkLevel.validity.badInput;
+      const hasGrowth = bulkGrowth.value !== '' || bulkGrowth.validity.badInput;
+      const level = readField(bulkLevel);
+      const growth = readField(bulkGrowth);
+      if (!hasLevel && !hasGrowth) {
+        showBulkStatus('일괄 적용할 레벨 또는 성장치를 입력하세요.', true);
+        return;
+      }
+      if ((hasLevel && level === null) || (hasGrowth && growth === null)) {
+        showBulkStatus('레벨과 성장치는 범위 안의 정수로 입력하세요.', true);
+        return;
+      }
+
+      const updates = selected.map((controls) => {
+        const nextLevel = level ?? controls.entry.level;
+        const nextGrowth = growth ?? (nextLevel === maxLevels[activeKind] ? 0 : controls.entry.growth);
+        return { controls, nextLevel, nextGrowth };
+      });
+      for (const { controls, nextLevel, nextGrowth } of updates) {
+        const region = controls.entry.region;
+        if (nextLevel === null) {
+          showBulkStatus(`${region}의 레벨을 입력하거나 일괄 레벨을 지정하세요.`, true);
+          return;
+        }
+        const growthLimit = growthToMax(activeKind, nextLevel);
+        if (nextGrowth === null || nextGrowth > growthLimit) {
+          showBulkStatus(`${region}의 Lv. ${nextLevel} 성장치는 0~${numberFormat.format(growthLimit)}개여야 해요. 적용할 성장치를 확인하세요.`, true);
+          return;
+        }
+      }
+
+      for (const { controls, nextLevel, nextGrowth } of updates) {
+        controls.entry.level = nextLevel;
+        controls.level.value = nextLevel;
+        controls.growth.value = nextGrowth;
+        controls.updateFields();
+      }
+      updateResults();
+      showBulkStatus(`${updates.length}개 지역에 적용했어요.`);
+    }
+
+    function renderRows() {
+      const entries = symbols[activeKind];
+      const maximum = maxLevels[activeKind];
+      const manual = dataMode === 'manual';
+      rows.replaceChildren();
+      manualRows.length = 0;
+      byId('bulk-controls').hidden = !manual;
+      bulkLevel.value = '';
+      bulkGrowth.value = '';
+      bulkLevel.max = maximum;
+      bulkGrowth.max = growthToMax(activeKind, 1);
+      showBulkStatus();
+      byId('result').dataset.kind = activeKind;
+      byId('results-table').dataset.mode = dataMode;
+      byId('results-table').hidden = entries.length === 0;
+      byId('empty').hidden = entries.length !== 0;
+      byId('region-hint').textContent = activeKind === 'authentic'
+        ? '배분 전·후는 만렙까지 남은 수량이에요. 그랜드 지역은 교환권으로 선택할 수 있을 때 체크하세요.'
+        : '배분 전·후는 만렙까지 남은 수량이에요. 체크한 지역만 계산에 포함돼요.';
+      for (const button of groupButtons) button.setAttribute('aria-pressed', button.dataset.kind === activeKind);
+      for (const entry of entries) {
+        const row = rows.insertRow();
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        const label = document.createElement('label');
+        label.className = 'region';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = entry.enabled;
+        checkbox.setAttribute('aria-label', `${entry.region} 배분에 포함`);
+        const name = document.createElement('span');
+        name.textContent = entry.region;
+        if (isGrand(activeKind, entry.region)) {
+          const grand = document.createElement('small');
+          grand.textContent = '그랜드';
+          name.append(grand);
+        }
+        label.append(checkbox, name);
+        heading.append(label);
+        row.append(heading);
+        const levelCell = cell(row, `Lv. ${entry.level}`);
+        const growthCell = cell(row, numberFormat.format(entry.growth));
+        if (manual) {
+          const level = numberField(`${entry.region} 레벨`, entry.level ?? '', 1, maximum);
+          const growth = numberField(`${entry.region} 성장치`, entry.growth ?? '', 0, growthToMax(activeKind, 1));
+          growth.classList.add('growth');
+          levelCell.replaceChildren(level);
+          growthCell.replaceChildren(growth);
+          const updateFields = () => {
+            checkbox.checked = entry.enabled;
+            level.disabled = !entry.enabled;
+            growth.disabled = !entry.enabled || entry.level === maximum;
+            growth.max = growthToMax(activeKind, entry.level ?? 1);
+            entry.growth = readField(growth);
+            level.setAttribute('aria-invalid', entry.enabled && entry.level === null);
+            growth.setAttribute('aria-invalid', entry.enabled && entry.level !== maximum && entry.growth === null);
+          };
+          manualRows.push({ entry, level, growth, updateFields });
+          updateFields();
+          level.addEventListener('input', () => {
+            entry.level = readField(level);
+            if (entry.level === maximum) {
+              entry.growth = 0;
+              growth.value = '0';
+            }
+            updateFields();
+            updateResults();
+          });
+          growth.addEventListener('input', () => {
+            updateFields();
+            updateResults();
+          });
+          checkbox.addEventListener('change', () => {
+            entry.enabled = checkbox.checked;
+            updateFields();
+            showBulkStatus();
+            updateResults();
+          });
+        } else {
+          checkbox.addEventListener('change', () => {
+            entry.enabled = checkbox.checked;
+            updateResults();
+          });
+        }
+        cell(row);
+        cell(row).className = 'recommendation';
+        cell(row);
+      }
+      updateResults();
+    }
+
+    function updateResults() {
+      const entries = symbols[activeKind];
+      if (dataMode === 'manual') {
+        const checkedCount = entries.filter(({ enabled }) => enabled).length;
+        checkAll.checked = checkedCount === entries.length;
+        checkAll.indeterminate = checkedCount > 0 && checkedCount < entries.length;
+      }
+      const field = countInputs[activeKind];
+      const voucherCount = field.value === '' && !field.validity.badInput ? 0 : readField(field);
+      field.setAttribute('aria-invalid', voucherCount === null);
+      const allValid = voucherCount !== null && entries.every(({ enabled, level, growth }) => !enabled || (level !== null && growth !== null));
+      const deficits = entries.map(({ enabled, level, growth }) => enabled && level !== null && growth !== null
+        ? Math.max(0, growthToMax(activeKind, level) - growth) : 0);
+      const given = allValid ? allocate(deficits, voucherCount) : deficits.map(() => 0);
+      const used = given.reduce((sum, value) => sum + value, 0);
+      const outstanding = deficits.reduce((sum, value) => sum + value, 0) - used;
+      const display = (amount) => allValid ? `${numberFormat.format(amount)}개` : '—';
+      byId('used').textContent = display(used);
+      byId('unused').textContent = display(voucherCount - used);
+      byId('outstanding').textContent = display(outstanding);
+      const error = byId('calculation-error');
+      error.hidden = allValid;
+      error.textContent = allValid ? '' : '교환권 수량과 체크한 지역의 레벨·성장치를 범위 안의 정수로 입력하세요.';
+      for (const [index, row] of [...rows.rows].entries()) {
+        const [before, recommendation, after] = [...row.cells].slice(3);
+        const enabled = entries[index].enabled;
+        before.textContent = enabled ? display(deficits[index]) : '—';
+        recommendation.textContent = enabled ? display(given[index]) : '제외';
+        after.textContent = enabled ? display(deficits[index] - given[index]) : '—';
+      }
+    }
+
+    function showLookupMessage(message = '') {
+      const status = byId('lookup-message');
+      status.textContent = message;
+      status.hidden = !message;
+    }
+
+    async function requestNexon(path, params, key, signal) {
+      const url = new URL(`${nexonApi}${path}`);
+      url.search = new URLSearchParams(params);
+      const response = await fetch(url, { headers: { 'x-nxopen-api-key': key }, credentials: 'omit', redirect: 'error', cache: 'no-store', signal });
+      const result = await response.json().catch(() => null);
+      if (response.ok && result && !result.error) return result;
+      const code = result?.error?.name;
+      if (['OPENAPI00002', 'OPENAPI00005'].includes(code)) throw new Error('API 키가 올바른지, 메이플스토리용으로 발급받았는지 확인하세요.');
+      if (['OPENAPI00003', 'OPENAPI00004'].includes(code) && path === '/id') throw new Error('캐릭터 닉네임과 API 키를 확인하세요.');
+      if (response.status === 429) throw new Error('넥슨 API 호출 한도를 초과했어요. 잠시 후 다시 시도하세요.');
+      if (['OPENAPI00009', 'OPENAPI00010', 'OPENAPI00011'].includes(code)) throw new Error('넥슨에서 데이터를 준비 중이거나 점검 중이에요. 잠시 후 다시 시도하세요.');
+      throw new Error('심볼 정보를 가져오지 못했어요. 잠시 후 다시 시도하세요.');
+    }
+
+    function cancelLookup() {
+      lookupRequest?.abort();
+      showLookupMessage();
+    }
+
+    byId('example-button').addEventListener('click', () => {
+      cancelLookup();
+      setMode('example', exampleSymbols(), '예시 캐릭터');
+    });
+    byId('manual-button').addEventListener('click', () => {
+      if (dataMode === 'manual') return;
+      cancelLookup();
+      setMode('manual', manualSymbols(dataMode === 'lookup' ? symbols : null), '직접 입력');
+    });
+    checkAll.addEventListener('change', () => {
+      for (const { entry, updateFields } of manualRows) {
+        entry.enabled = checkAll.checked;
+        updateFields();
+      }
+      showBulkStatus();
+      updateResults();
+    });
+    byId('apply-bulk').addEventListener('click', applyBulk);
+    for (const field of [bulkLevel, bulkGrowth]) {
+      field.addEventListener('input', () => showBulkStatus());
+      field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') applyBulk();
+      });
+    }
+    for (const button of groupButtons) button.addEventListener('click', () => {
+      if (activeKind === button.dataset.kind) return;
+      activeKind = button.dataset.kind;
+      renderRows();
+    });
+    for (const [kind, field] of Object.entries(countInputs)) field.addEventListener('input', () => {
+      delete field.dataset.example;
+      if (activeKind !== kind) {
+        activeKind = kind;
+        renderRows();
+      } else {
+        updateResults();
+      }
+    });
+
+    if (isLocalPage) {
+      const keyField = byId('personal-key');
+      const button = byId('lookup-button');
+      byId('local-lookup').hidden = false;
+      byId('lookup-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const nickname = byId('nickname').value.trim();
+        const key = keyField.value.trim();
+        if (!nickname || !key) {
+          showLookupMessage('닉네임과 본인 API 키를 입력하세요.');
+          return;
+        }
+        const controller = new AbortController();
+        lookupRequest = controller;
+        const timeout = setTimeout(() => controller.abort('timeout'), 15000);
+        keyField.value = '';
+        button.disabled = true;
+        showLookupMessage('장착 심볼을 불러오는 중…');
+        try {
+          const character = await requestNexon('/id', { character_name: nickname }, key, controller.signal);
+          if (!character.ocid) throw new Error('캐릭터를 찾을 수 없어요. 닉네임을 확인하세요.');
+          const equipment = await requestNexon('/character/symbol-equipment', { ocid: character.ocid }, key, controller.signal);
+          const equipped = parseEquipment(equipment);
+          if (!equipped[activeKind].length && equipped.authentic.length) activeKind = 'authentic';
+          if (!equipped[activeKind].length && equipped.arcane.length) activeKind = 'arcane';
+          setMode('lookup', equipped, `${nickname} · 장착 심볼`);
+          showLookupMessage('장착 심볼을 불러왔어요.');
+        } catch (error) {
+          if (controller.signal.reason === 'timeout') showLookupMessage('넥슨 API 응답이 지연되고 있어요. 다시 시도하세요.');
+          else if (!controller.signal.aborted) showLookupMessage(error instanceof TypeError
+            ? '넥슨 API에 연결할 수 없어요. 네트워크 연결을 확인한 후 다시 시도하세요.' : error.message);
+        } finally {
+          clearTimeout(timeout);
+          lookupRequest = undefined;
+          button.disabled = false;
+        }
+      });
+    }
+
+    setMode('example', exampleSymbols(), '예시 캐릭터');
+  </script>
+</body>
+</html>
