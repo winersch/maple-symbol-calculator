@@ -53,9 +53,8 @@
     .spark.two { top: 65%; left: 86%; font-size: 24px; }
     .spark.three { top: 15%; left: 76%; font-size: 13px; }
     .workspace { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
-    .sidebar { display: grid; gap: 14px; }
     .panel { border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
-    .sidebar .panel { padding: 19px; }
+    .voucher-panel { padding: 19px; }
     .field-label { display: block; color: var(--muted); font-size: .83rem; margin: 14px 0 5px; }
     .field { min-width: 0; width: 100%; color: var(--text); background: var(--inset); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; }
     .field::placeholder { color: #9188a5; }
@@ -63,10 +62,8 @@
     .amount .field { padding-right: 46px; }
     .unit { position: absolute; right: 13px; top: 50%; translate: 0 -50%; color: var(--muted); font-size: .8rem; pointer-events: none; }
     .hint { color: var(--muted); font-size: .79rem; margin-top: 10px; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
     .button { padding: 8px 10px; color: var(--text); background: var(--inset); border: 1px solid var(--border); border-radius: 8px; font-size: .81rem; font-weight: 700; }
     .button:hover { border-color: var(--accent); }
-    .button[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); border-color: #8167ac; }
     .primary { color: #231639; background: var(--accent); border-color: var(--accent); }
     .lookup { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--border); }
     .lookup summary { color: var(--accent); font-size: .84rem; }
@@ -77,6 +74,7 @@
     .message { margin-top: 10px; font-size: .82rem; color: var(--warm); overflow-wrap: anywhere; }
     .result { padding: 22px; }
     .result-header { display: flex; justify-content: space-between; align-items: center; gap: 9px 15px; flex-wrap: wrap; }
+    .result-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .source { color: var(--warm); background: #3a2b2f; padding: 3px 9px; border-radius: 6px; font-size: .75rem; overflow-wrap: anywhere; }
     .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--inset); border: 1px solid var(--border); border-radius: 11px; margin-top: 14px; }
     .group { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); padding: 7px; font-size: .84rem; font-weight: 700; }
@@ -116,11 +114,9 @@
       .hero { margin-top: 14px; min-height: 166px; padding: 23px; }
       .hero-art { right: -15%; opacity: .32; }
       .workspace { grid-template-columns: minmax(0, 1fr); }
-      .sidebar { grid-template-columns: 1fr 1fr; }
       .result { padding: 14px; }
     }
     @media (max-width: 490px) {
-      .sidebar { grid-template-columns: 1fr; }
       .total { padding-inline: 7px; }
       table[data-mode="manual"] { min-width: 325px; }
       .region { gap: 5px; }
@@ -140,40 +136,36 @@
       </div>
     </header>
     <div class="workspace">
-      <aside class="sidebar">
-        <section class="panel" aria-labelledby="symbol-settings">
-          <h2 id="symbol-settings">심볼 정보</h2>
-          <div class="actions">
-            <button class="button" id="example-button" type="button" aria-pressed="true">예시 보기</button>
-            <button class="button" id="manual-button" type="button" aria-pressed="false">직접 입력</button>
-          </div>
-          <p class="hint">게임에서 교환 가능한 지역을 체크하고 심볼 정보를 입력하세요.</p>
-          <details class="lookup" id="local-lookup" hidden>
-            <summary>닉네임으로 자동 조회</summary>
-            <form id="lookup-form" autocomplete="off">
-              <label class="field-label" for="nickname">캐릭터 닉네임</label>
-              <input class="field" id="nickname" maxlength="24" placeholder="닉네임 입력" required>
-              <div class="key-label-row">
-                <label class="field-label" for="personal-key">본인 넥슨 API 키</label>
-                <a class="button key-issue-link" href="https://openapi.nexon.com/ko/my-application/create-app/" target="_blank" rel="noopener noreferrer">API 키 발급 ↗</a>
-              </div>
-              <input class="field" id="personal-key" type="password" autocomplete="off" spellcheck="false" required>
-              <p class="hint">키는 넥슨 API에만 전송하며 브라우저에 저장하지 않아요.</p>
-              <button class="button primary" id="lookup-button" type="submit">심볼 불러오기</button>
-              <p class="message" id="lookup-message" role="status" hidden></p>
-            </form>
-          </details>
-        </section>
-        <section class="panel" aria-labelledby="voucher-settings">
-          <h2 id="voucher-settings">보유 교환권</h2>
-          <label class="field-label" for="arcane-count">선택 아케인심볼 교환권</label>
-          <div class="amount"><input class="field" id="arcane-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
-          <label class="field-label" for="authentic-count">선택 어센틱심볼 교환권</label>
-          <div class="amount"><input class="field" id="authentic-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
-        </section>
+      <aside class="panel voucher-panel" aria-labelledby="voucher-settings">
+        <h2 id="voucher-settings">보유 교환권</h2>
+        <label class="field-label" for="arcane-count">선택 아케인심볼 교환권</label>
+        <div class="amount"><input class="field" id="arcane-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
+        <label class="field-label" for="authentic-count">선택 어센틱심볼 교환권</label>
+        <div class="amount"><input class="field" id="authentic-count" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit" aria-hidden="true">개</span></div>
+        <details class="lookup" id="local-lookup" hidden>
+          <summary>닉네임으로 자동 조회</summary>
+          <form id="lookup-form" autocomplete="off">
+            <label class="field-label" for="nickname">캐릭터 닉네임</label>
+            <input class="field" id="nickname" maxlength="24" placeholder="닉네임 입력" required>
+            <div class="key-label-row">
+              <label class="field-label" for="personal-key">본인 넥슨 API 키</label>
+              <a class="button key-issue-link" href="https://openapi.nexon.com/ko/my-application/create-app/" target="_blank" rel="noopener noreferrer">API 키 발급 ↗</a>
+            </div>
+            <input class="field" id="personal-key" type="password" autocomplete="off" spellcheck="false" required>
+            <p class="hint">키는 넥슨 API에만 전송하며 브라우저에 저장하지 않아요.</p>
+            <button class="button primary" id="lookup-button" type="submit">심볼 불러오기</button>
+            <p class="message" id="lookup-message" role="status" hidden></p>
+          </form>
+        </details>
       </aside>
       <section class="panel result" id="result" data-kind="arcane" aria-labelledby="result-title">
-        <div class="result-header"><h2 id="result-title">지역별 추천 배분</h2><span class="source" id="source">예시 캐릭터</span></div>
+        <div class="result-header">
+          <h2 id="result-title">지역별 추천 배분</h2>
+          <div class="result-source" id="result-source" hidden>
+            <span class="source" id="source"></span>
+            <button class="button" id="manual-button" type="button">직접 입력</button>
+          </div>
+        </div>
         <div class="groups" role="group" aria-label="심볼 종류">
           <button class="group" type="button" data-kind="arcane" aria-pressed="true">아케인심볼</button>
           <button class="group" type="button" data-kind="authentic" aria-pressed="false">어센틱심볼</button>
@@ -213,7 +205,6 @@
       authentic: ['세르니움', '아르크스', '오디움', '도원경', '아르테리아', '카르시온', '탈라하트', '기어드락'],
     };
     const maxLevels = { arcane: 20, authentic: 11 };
-    const exampleCounts = { arcane: 60, authentic: 120 };
     const numberFormat = new Intl.NumberFormat('ko-KR');
     const byId = (id) => document.getElementById(id);
     const countInputs = { arcane: byId('arcane-count'), authentic: byId('authentic-count') };
@@ -226,7 +217,7 @@
     const isLocalPage = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     const nexonApi = 'https://open.api.nexon.com/maplestory/v1';
     let activeKind = 'arcane';
-    let dataMode = 'example';
+    let dataMode = 'manual';
     let symbols;
     let lookupRequest;
 
@@ -251,19 +242,6 @@
 
     function isGrand(kind, region) {
       return kind === 'authentic' && ['탈라하트', '기어드락'].includes(region);
-    }
-
-    function exampleSymbols() {
-      const example = {
-        arcane: [[19, 272], [19, 292], [19, 312], [20, 0], [20, 0], [20, 0]],
-        authentic: [[10, 960], [10, 980], [10, 1010], [11, 0], [11, 0], [11, 0], [10, 1000], [9, 400]],
-      };
-      return Object.fromEntries(Object.entries(example).map(([kind, entries]) => [kind,
-        entries.map(([level, growth], index) => {
-          const region = regions[kind][index];
-          return { region, level, growth, enabled: !isGrand(kind, region) };
-        }),
-      ]));
     }
 
     function manualSymbols(current) {
@@ -297,20 +275,11 @@
       return result;
     }
 
-    function setMode(mode, entries, sourceLabel) {
+    function setMode(mode, entries, sourceLabel = '') {
       dataMode = mode;
       symbols = entries;
-      for (const [kind, field] of Object.entries(countInputs)) {
-        if (mode === 'example') {
-          field.value = exampleCounts[kind];
-          field.dataset.example = '';
-        } else if ('example' in field.dataset) {
-          field.value = '';
-          delete field.dataset.example;
-        }
-      }
+      byId('result-source').hidden = mode === 'manual';
       byId('source').textContent = sourceLabel;
-      for (const name of ['example', 'manual']) byId(`${name}-button`).setAttribute('aria-pressed', mode === name);
       renderRows();
     }
 
@@ -410,9 +379,10 @@
       byId('results-table').dataset.mode = dataMode;
       byId('results-table').hidden = entries.length === 0;
       byId('empty').hidden = entries.length !== 0;
-      byId('region-hint').textContent = activeKind === 'authentic'
-        ? '배분 전·후는 만렙까지 남은 수량이에요. 그랜드 지역은 교환권으로 선택할 수 있을 때 체크하세요.'
-        : '배분 전·후는 만렙까지 남은 수량이에요. 체크한 지역만 계산에 포함돼요.';
+      let hint = '배분 전·후는 만렙까지 남은 수량이에요.';
+      if (manual) hint = `교환 가능한 지역을 체크하고 레벨·성장치를 입력하세요. ${hint}`;
+      if (activeKind === 'authentic') hint += ' 그랜드 지역은 교환권으로 선택할 수 있을 때 체크하세요.';
+      byId('region-hint').textContent = hint;
       for (const button of groupButtons) button.setAttribute('aria-pressed', button.dataset.kind === activeKind);
       for (const entry of entries) {
         const row = rows.insertRow();
@@ -542,14 +512,9 @@
       showLookupMessage();
     }
 
-    byId('example-button').addEventListener('click', () => {
-      cancelLookup();
-      setMode('example', exampleSymbols(), '예시 캐릭터');
-    });
     byId('manual-button').addEventListener('click', () => {
-      if (dataMode === 'manual') return;
       cancelLookup();
-      setMode('manual', manualSymbols(dataMode === 'lookup' ? symbols : null), '직접 입력');
+      setMode('manual', manualSymbols(symbols));
     });
     checkAll.addEventListener('change', () => {
       for (const { entry, updateFields } of manualRows) {
@@ -572,7 +537,6 @@
       renderRows();
     });
     for (const [kind, field] of Object.entries(countInputs)) field.addEventListener('input', () => {
-      delete field.dataset.example;
       if (activeKind !== kind) {
         activeKind = kind;
         renderRows();
@@ -620,7 +584,7 @@
       });
     }
 
-    setMode('example', exampleSymbols(), '예시 캐릭터');
+    setMode('manual', manualSymbols());
   </script>
 </body>
 </html>
