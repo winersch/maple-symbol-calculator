@@ -73,7 +73,7 @@
     .message { margin-top: 10px; font-size: .82rem; color: var(--warm); overflow-wrap: anywhere; }
     .result { padding: 22px; }
     .result-header { display: flex; justify-content: space-between; align-items: center; gap: 9px 15px; flex-wrap: wrap; }
-    .result-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .source { color: var(--warm); background: #3a2b2f; padding: 3px 9px; border-radius: 6px; font-size: .75rem; overflow-wrap: anywhere; }
     .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: var(--inset); border: 1px solid var(--border); border-radius: 11px; margin-top: 14px; }
     .group { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); padding: 7px; font-size: .84rem; font-weight: 700; }
@@ -156,9 +156,10 @@
       <section class="panel result" id="result" data-kind="arcane" aria-labelledby="result-title">
         <div class="result-header">
           <h2 id="result-title">지역별 추천 배분</h2>
-          <div class="result-source" id="result-source" hidden>
-            <span class="source" id="source"></span>
-            <button class="button" id="manual-button" type="button">직접 입력</button>
+          <div class="result-actions">
+            <span class="source" id="source" hidden></span>
+            <button class="button" id="manual-button" type="button" hidden>직접 입력</button>
+            <button class="button" id="reset-symbols" type="button">심볼 초기화</button>
           </div>
         </div>
         <div class="groups" role="group" aria-label="심볼 종류">
@@ -272,8 +273,9 @@
     function setMode(mode, entries, sourceLabel = '') {
       dataMode = mode;
       symbols = entries;
-      byId('result-source').hidden = mode === 'manual';
+      byId('source').hidden = mode === 'manual';
       byId('source').textContent = sourceLabel;
+      byId('manual-button').hidden = mode === 'manual';
       if (mode === 'lookup') byId('api-source').hidden = false;
       renderRows();
     }
@@ -506,6 +508,11 @@
     byId('manual-button').addEventListener('click', () => {
       cancelLookup();
       setMode('manual', manualSymbols(symbols));
+    });
+    byId('reset-symbols').addEventListener('click', () => {
+      cancelLookup();
+      byId('api-source').hidden = true;
+      setMode('manual', manualSymbols());
     });
     checkAll.addEventListener('change', () => {
       for (const { entry, updateFields } of manualRows) {
