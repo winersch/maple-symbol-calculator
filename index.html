@@ -23,7 +23,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; color: var(--text); background: var(--background); line-height: 1.55; }
-    main, footer { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    main { width: min(1120px, calc(100% - 48px)); margin-inline: auto; padding-bottom: 26px; }
     h1, h2, p { margin: 0; }
     h2 { font-size: 1.16rem; letter-spacing: -.035em; }
     a { color: inherit; }
@@ -38,7 +38,6 @@
       background: radial-gradient(ellipse at 82% 35%, #4e3267, transparent 45%), linear-gradient(112deg, #211a33, #28203b 65%, #201830);
     }
     h1 { position: relative; font-size: clamp(1.9rem, 5vw, 3.25rem); letter-spacing: -.075em; line-height: 1.22; }
-    .hero p { position: relative; color: #dad0e9; margin-top: 12px; font-size: .98rem; }
     .hero-art { position: absolute; z-index: -1; inset: 0 6% 0 auto; width: 34%; min-width: 220px; pointer-events: none; }
     .orbit { position: absolute; left: 53%; top: 50%; width: 210px; height: 124px; border: 1px solid #c394ff56; border-radius: 50%; transform: translate(-50%, -50%) rotate(-29deg); }
     .orbit.alt { width: 237px; height: 149px; transform: translate(-50%, -50%) rotate(23deg); opacity: .52; }
@@ -86,7 +85,6 @@
     .total span { display: block; color: var(--muted); font-size: .75rem; }
     .total strong { font-size: clamp(.92rem, 2.1vw, 1.24rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .total:first-child strong, .recommendation { color: var(--accent); }
-    .reading { color: var(--muted); font-size: .76rem; margin: 0 0 8px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: right; font-size: .83rem; font-variant-numeric: tabular-nums; }
     th, td { padding: 8px 5px; border-bottom: 1px solid var(--border); }
@@ -108,9 +106,9 @@
     input:disabled { opacity: .5; }
     .empty { color: var(--muted); text-align: center; padding: 26px 10px; }
     .calculation-error { color: #ffadb7; font-size: .82rem; margin: 8px 0; }
-    footer { color: var(--muted); padding-block: 20px 26px; font-size: .75rem; }
+    .api-source { margin-top: 12px; color: var(--muted); font-size: .75rem; }
     @media (max-width: 740px) {
-      main, footer { width: calc(100% - 28px); }
+      main { width: calc(100% - 28px); }
       .hero { margin-top: 14px; min-height: 166px; padding: 23px; }
       .hero-art { right: -15%; opacity: .32; }
       .workspace { grid-template-columns: minmax(0, 1fr); }
@@ -130,10 +128,7 @@
   <main>
     <header class="hero">
       <div class="hero-art" aria-hidden="true"><i class="orbit"></i><i class="orbit alt"></i><i class="crystal"></i><span class="spark one">✦</span><span class="spark two">✦</span><span class="spark three">✧</span></div>
-      <div>
-        <h1>메이플 심볼 분배 계산기</h1>
-        <p>만렙까지 가장 많이 남은 지역부터 교환권을 배분해요.</p>
-      </div>
+      <h1>메이플 심볼 분배 계산기</h1>
     </header>
     <div class="workspace">
       <aside class="panel voucher-panel" aria-labelledby="voucher-settings">
@@ -175,11 +170,10 @@
           <div class="total"><span>남은 교환권</span><strong id="unused">0개</strong></div>
           <div class="total"><span>배분 후 만렙까지</span><strong id="outstanding">0개</strong></div>
         </div>
-        <p class="reading" id="region-hint"></p>
         <p class="calculation-error" id="calculation-error" role="status" hidden></p>
         <p class="bulk-status" id="bulk-status" role="status" hidden></p>
         <div class="table-wrap">
-          <table id="results-table" aria-label="지역별 교환권 배분" aria-describedby="region-hint">
+          <table id="results-table" aria-label="지역별 교환권 배분">
             <thead>
               <tr><th scope="col">지역</th><th scope="col">레벨</th><th scope="col">성장치</th><th scope="col">배분 전</th><th scope="col">추천</th><th scope="col">배분 후</th></tr>
               <tr class="bulk-controls" id="bulk-controls" hidden>
@@ -193,16 +187,16 @@
           </table>
         </div>
         <p class="empty" id="empty" hidden>장착 중인 심볼이 없어요. 직접 입력으로 교환 가능한 지역을 추가할 수 있어요.</p>
+        <p class="api-source" id="api-source" hidden><a href="https://openapi.nexon.com/ko/game/maplestory/">Data based on NEXON Open API</a></p>
       </section>
     </div>
   </main>
-  <footer><a href="https://openapi.nexon.com/ko/game/maplestory/">Data based on NEXON Open API</a></footer>
   <script>
     'use strict';
 
     const regions = {
       arcane: ['소멸의 여로', '츄츄 아일랜드', '레헬른', '아르카나', '모라스', '에스페라'],
-      authentic: ['세르니움', '아르크스', '오디움', '도원경', '아르테리아', '카르시온', '탈라하트', '기어드락'],
+      authentic: ['세르니움', '아르크스', '오디움', '도원경', '아르테리아', '카르시온', '탈라하트'],
     };
     const maxLevels = { arcane: 20, authentic: 11 };
     const numberFormat = new Intl.NumberFormat('ko-KR');
@@ -241,7 +235,7 @@
     }
 
     function isGrand(kind, region) {
-      return kind === 'authentic' && ['탈라하트', '기어드락'].includes(region);
+      return kind === 'authentic' && region === '탈라하트';
     }
 
     function manualSymbols(current) {
@@ -280,6 +274,7 @@
       symbols = entries;
       byId('result-source').hidden = mode === 'manual';
       byId('source').textContent = sourceLabel;
+      if (mode === 'lookup') byId('api-source').hidden = false;
       renderRows();
     }
 
@@ -379,10 +374,6 @@
       byId('results-table').dataset.mode = dataMode;
       byId('results-table').hidden = entries.length === 0;
       byId('empty').hidden = entries.length !== 0;
-      let hint = '배분 전·후는 만렙까지 남은 수량이에요.';
-      if (manual) hint = `교환 가능한 지역을 체크하고 레벨·성장치를 입력하세요. ${hint}`;
-      if (activeKind === 'authentic') hint += ' 그랜드 지역은 교환권으로 선택할 수 있을 때 체크하세요.';
-      byId('region-hint').textContent = hint;
       for (const button of groupButtons) button.setAttribute('aria-pressed', button.dataset.kind === activeKind);
       for (const entry of entries) {
         const row = rows.insertRow();
